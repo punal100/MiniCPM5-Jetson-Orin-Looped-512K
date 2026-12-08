@@ -166,6 +166,8 @@ def _run_sandboxed_python(script: str, stdin_data: str = "", timeout_s: float = 
             "input": stdin_data,
             "capture_output": True,
             "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
             "cwd": td,
             "env": env,
             "timeout": timeout_s,
@@ -174,7 +176,7 @@ def _run_sandboxed_python(script: str, stdin_data: str = "", timeout_s: float = 
             kwargs["preexec_fn"] = _sandbox_preexec
         try:
             proc = subprocess.run([sys.executable, "-I", str(script_path)], **kwargs)
-            return proc.returncode, proc.stdout, proc.stderr
+            return proc.returncode, (proc.stdout or ""), (proc.stderr or "")
         except subprocess.TimeoutExpired:
             return 124, "", "TIMEOUT"
         except Exception as e:
@@ -193,7 +195,8 @@ def verify_rlvr_item(item: Dict[str, Any], answer: str, full_text: str) -> Tuple
         tests = "\n".join(v.get("tests") or [])
         script = f"{imports}\n{code}\n\n{tests}\n"
         rc, _, err = _run_sandboxed_python(script, timeout_s=3.0)
-        return (rc == 0), ("ok" if rc == 0 else err.strip().splitlines()[-1][:100] if err.strip() else f"rc={rc}")
+        err_s = (err or "").strip()
+        return (rc == 0), ("ok" if rc == 0 else err_s.splitlines()[-1][:100] if err_s else f"rc={rc}")
 
     if vtype == "python_stdio":
         code = extract_python_code(answer)

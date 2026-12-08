@@ -16,7 +16,8 @@ fi
 
 cd "$REPO"
 
-if [[ "${APPLY_PATCHES:-0}" == "1" && -n "${PATCH_DIR:-}" && -d "${PATCH_DIR}" ]]; then
+PATCH_DIR="${PATCH_DIR:-$WS/engines/patches}"
+if [[ "${APPLY_PATCHES:-1}" == "1" && -d "${PATCH_DIR}" ]]; then
   for p in "${PATCH_DIR}"/*.patch; do
     [[ -f "$p" ]] || continue
     echo "[patch] Checking $(basename "$p")..."
@@ -27,6 +28,12 @@ if [[ "${APPLY_PATCHES:-0}" == "1" && -n "${PATCH_DIR:-}" && -d "${PATCH_DIR}" ]
       echo "[patch] Already applied or skipped: $(basename "$p")"
     fi
   done
+  # Overlay latest LoopV2 (format_version=2, Dual-Coda, concurrent seq64) C++ headers & sources
+  [[ -f "${PATCH_DIR}/minicpm5-loop.h" ]] && cp -f "${PATCH_DIR}/minicpm5-loop.h" "$REPO/src/models/minicpm5-loop.h"
+  [[ -f "${PATCH_DIR}/minicpm5-wsp.h" ]] && cp -f "${PATCH_DIR}/minicpm5-wsp.h" "$REPO/src/models/minicpm5-wsp.h"
+  [[ -f "${PATCH_DIR}/minicpm5-moe.cpp" ]] && cp -f "${PATCH_DIR}/minicpm5-moe.cpp" "$REPO/src/models/minicpm5-moe.cpp"
+  [[ -f "${PATCH_DIR}/llama-context.cpp" ]] && cp -f "${PATCH_DIR}/llama-context.cpp" "$REPO/src/llama-context.cpp"
+  echo "[patch] Synced LoopV2 runtime sources (minicpm5-loop.h, minicpm5-wsp.h, minicpm5-moe.cpp, llama-context.cpp)"
 fi
 
 cmake -S . -B "$BUILD_DIR" \

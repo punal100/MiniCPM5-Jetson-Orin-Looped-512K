@@ -4,7 +4,7 @@ Binary format & utilities for MiniCPM5-15B-A2.5B Looped Transformer Adapters (.l
 
 v1 (Phase 6-10): WorkspaceEntry + optional linear CrossPassMixer + router.bias_delta + LoopCD-Hidden.
 v2 (Phase 11, 100% backward compatible): adds optional:
-  - Qwen4 GroupedRMSNorm (norm_groups=16 -> head_dim=128) + per-group RMS match
+  - Per-head GroupedRMSNorm (norm_groups=16 -> head_dim=128) + per-group RMS match
   - GLM-5.4 Per-Token Progressive Entry Gate (ws.gate_a, ws.gate_b, ws.gate_bias)
   - GLM-5.4 Per-Token Progressive Exit Gate  (exit.gate_a, exit.gate_b, exit.gate_bias)
   - Strata (q4_loop.hpp) Gated silu Residual-Diff Core Mixer (mix_gated_diff=True)
@@ -43,7 +43,7 @@ class LoopAdapterConfig:
     think_only: bool = False
     use_router_delta: bool = False
     # v2 fields (default to exact v1 semantics)
-    norm_groups: int = 1        # 1 = global RMSNorm (v1); 16 = Qwen4 GroupedRMSNorm (head_dim=128)
+    norm_groups: int = 1        # 1 = global RMSNorm (v1); 16 = per-head GroupedRMSNorm (head_dim=128)
     rank_gate_entry: int = 0    # GLM-5.4 per-token progressive entry gate rank (e.g. 16)
     rank_gate_exit: int = 0     # GLM-5.4 per-token progressive exit gate rank (e.g. 16)
     mix_gated_diff: bool = False# True = Strata q4_loop.hpp gated silu residual-diff mixer

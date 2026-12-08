@@ -6,10 +6,10 @@
 //        LLAMA_MINICPM5_LOOP_SPEC="start:end:passes:gs:omega[:ref[:ee_cos]]"
 //   2. Trained Gated Workspace Looped Adapter (.loopbin v1/v2, magic "MCPMLOOP"):
 //        LLAMA_MINICPM5_LOOP_ADAPTER="/path/to/adapter.loopbin"
-//      - WorkspaceEntry (Global or Qwen4 GroupedRMSNorm + RMS-matched state bridge + low-rank [2H->R->H])
+//      - WorkspaceEntry (Global or GroupedRMSNorm + RMS-matched state bridge + low-rank [2H->R->H])
 //      - [v2] GLM-5.4 Per-Token Progressive Entry Gate: 2*sigmoid(silu([ns,na]@Ga)@Gb + bg) (exact 1.0 @ zero-init)
 //      - [v2] GLM-5.4 Per-Token Progressive Exit Gate: omega_base + 0.35*tanh(silu([nl,nr]@Goa)@Gob + bo)
-//      - [v2] Qwen4 GroupedRMSNorm (norm_groups=16 -> head_dim=128) + per-group RMS match
+//      - [v2] Per-head GroupedRMSNorm (norm_groups=16 -> head_dim=128) + per-group RMS match
 //      - [v2] Strata (q4_loop.hpp) Gated silu Residual-Diff Core Mixer: x*(1+dk) + sigmoid(g)*up(silu(down(grms(m_prev-x)*mn)))
 //      - [v2] Post-</think> Dual-Coda Adaptation (L18..27, active ONLY when !in_think, exact 0 @ zero-init)
 //      - [v2] Pass-conditioned MoE router bias delta (unclamped +-0.25 in RLVR)
@@ -57,7 +57,7 @@ struct minicpm5_loop_runtime {
     int32_t     num_passes       = 1;    // 1 = disabled, 2..3 = looped
     int32_t     rank_entry       = 0;
     int32_t     rank_mix         = 0;
-    int32_t     norm_groups      = 1;    // v1=1 (global RMSNorm); v2=16 (Qwen4 GroupedRMSNorm, D=128)
+    int32_t     norm_groups      = 1;    // v1=1 (global RMSNorm); v2=16 (per-head GroupedRMSNorm, D=128)
     int32_t     rank_gate_entry  = 0;    // v2 GLM-5.4 per-token progressive entry gate rank
     int32_t     rank_gate_exit   = 0;    // v2 GLM-5.4 per-token progressive exit gate rank
     bool        mix_gated_diff   = false;// v2 Strata q4_loop.hpp gated silu residual-diff core mixer
@@ -1016,7 +1016,7 @@ struct minicpm5_loop_runtime {
         return ggml_sqrt(ctx0, ms);
     }
 
-    // Phase 11 Qwen4 GroupedRMSNorm: when G == 1, exact global ggml_rms_norm; when G > 1, per-group [D, G, N]
+    // LoopV2 per-head GroupedRMSNorm: when G == 1, exact global ggml_rms_norm; when G > 1, per-group [D, G, N]
     static ggml_tensor * grouped_rms_norm(ggml_context * ctx0, ggml_tensor * x, int32_t G, float rms_eps) {
         if (G <= 1) {
             return ggml_rms_norm(ctx0, x, rms_eps);

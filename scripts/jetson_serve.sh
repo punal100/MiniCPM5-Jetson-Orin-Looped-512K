@@ -43,8 +43,12 @@ Q4_512K_W20="0:32,1:28,2:26,3:22,4:16,5:18,6:20,7:22,8:16,9:18,10:16,11:16,12:18
 Q8_OPT_WINDOWS="0:26,1:26,2:46,3:42,4:34,5:42,6:34,7:38,8:34,9:42,10:42,11:38,12:38,13:30,14:38,15:42,16:34,17:34,18:34,19:38,20:38,21:34,22:34,23:34,24:42,25:42,26:42"
 Q8_SAFE_WINDOWS="0:22,1:22,2:38,3:34,4:28,5:34,6:28,7:32,8:28,9:34,10:34,11:32,12:32,13:26,14:32,15:34,16:28,17:28,18:28,19:32,20:32,21:28,22:28,23:28,24:34,25:34,26:34"
 
-# Prefer Phase 10 champion jetson_stageb_v1.loopbin (41/42 with --think-budget 700, 39/48 unseen, 0% cycles), falling back to spsa_v1
-DEFAULT_LOOP_ADAPTER="$WS/looped/checkpoints/minicpm5_loop_12_18_t2_jetson_stageb_v1.loopbin"
+# Prefer LoopV2 OPSD Champion (minicpm5_loop_rc1_opsd_r16_s400.loopbin, 5.46 MiB, 2.90x Olympiad / -29 pp SimpleQA hallu / 32/32 multi-effort),
+# falling back to legacy LoopV1 stageb_v1 or strict Apache-2.0 spsa_v1
+DEFAULT_LOOP_ADAPTER="$WS/looped/checkpoints/minicpm5_loop_rc1_opsd_r16_s400.loopbin"
+if [[ ! -f "$DEFAULT_LOOP_ADAPTER" ]]; then
+  DEFAULT_LOOP_ADAPTER="$WS/looped/checkpoints/minicpm5_loop_12_18_t2_jetson_stageb_v1.loopbin"
+fi
 if [[ ! -f "$DEFAULT_LOOP_ADAPTER" ]]; then
   DEFAULT_LOOP_ADAPTER="$WS/looped/checkpoints/minicpm5_loop_12_18_t2_spsa_v1.loopbin"
 fi
@@ -120,6 +124,7 @@ case "$PROFILE" in
     fi
     export LLAMA_MINICPM5_LOOP_HARD_EE_COS="${LLAMA_MINICPM5_LOOP_HARD_EE_COS:-0.0}"
     export LLAMA_MINICPM5_LOOP_HARD_EE_THINK_ONLY="${LLAMA_MINICPM5_LOOP_HARD_EE_THINK_ONLY:-1}"
+    export LLAMA_MINICPM5_ANTI_EMPTY_ANS="${LLAMA_MINICPM5_ANTI_EMPTY_ANS:-1}"
     MODEL="$MODELS/lco/MiniCPM5-15B-A2_5B-Q4_K_M-LCO.gguf"
     ;;
   q4_looped_512k)
@@ -146,6 +151,7 @@ case "$PROFILE" in
     export LLAMA_MINICPM5_LOOP_SKIP_LONG_PREFILL="${LLAMA_MINICPM5_LOOP_SKIP_LONG_PREFILL:-0}"
     export LLAMA_MINICPM5_LOOP_HARD_EE_COS="${LLAMA_MINICPM5_LOOP_HARD_EE_COS:-0.0}"
     export LLAMA_MINICPM5_LOOP_HARD_EE_THINK_ONLY="${LLAMA_MINICPM5_LOOP_HARD_EE_THINK_ONLY:-1}"
+    export LLAMA_MINICPM5_ANTI_EMPTY_ANS="${LLAMA_MINICPM5_ANTI_EMPTY_ANS:-1}"
     MODEL="$MODELS/lco/MiniCPM5-15B-A2_5B-Q4_K_M-LCO.gguf"
     EXTRA_ARGS=(
       -c "${CTX_512K:-524288}"
