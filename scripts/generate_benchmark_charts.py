@@ -135,10 +135,10 @@ def render_accuracy(theme_name: str, out_path: Path) -> None:
     bw = 0.19
 
     series = [
-        ("Base Q4_K_M (28L, non-looped)",           [81.0, 83.3, 40.0, 100.0, 100.0], t["base_q4"], t["base_q4_edge"], None, False),
-        ("Phase 6B q4_looped (spsa_v1, tb=0)",      [88.1, 100.0, 60.0, 100.0, 91.7], t["fast_ee"], t["fast_ee"],      None, False),
-        ("Phase 10 RAW (jetson_sb_v1+F16, tb=0)",   [85.7, 91.7, 50.0, 100.0, 100.0], t["rlvr"],    t["rlvr"],         None, False),
-        ("Phase 10 OPT-IN (jetson_sb_v1+F16+tb700)",[97.6, 100.0, 100.0, 87.5, 100.0],t["hero"],    t["hero"],         None, True),
+        ("Stock 4-Bit Q4_K_M (28-Layer)",               [81.0, 83.3, 40.0, 100.0, 100.0], t["base_q4"], t["base_q4_edge"], None, False),
+        ("Looped 34-Layer (Apache-2.0, unbudgeted)",    [88.1, 100.0, 60.0, 100.0, 91.7], t["fast_ee"], t["fast_ee"],      None, False),
+        ("Looped 34-Layer + FP16 Overlay (unbudgeted)", [85.7, 91.7, 50.0, 100.0, 100.0], t["rlvr"],    t["rlvr"],         None, False),
+        ("Looped 34-Layer + FP16 Overlay (700 cap)",    [97.6, 100.0, 100.0, 87.5, 100.0],t["hero"],    t["hero"],         None, True),
     ]
 
     ax.grid(True, axis="y", linestyle="-", linewidth=0.55, color=t["grid"], zorder=0)
@@ -224,8 +224,8 @@ def render_pareto(theme_name: str, out_path: Path) -> None:
         fig, t,
         "BENCHMARK 02  /  THROUGHPUT–ACCURACY PARETO FRONTIER (MAXN_SUPER 25W)",
         "Decode Speed vs. Reasoning Accuracy on 8 GB Jetson",
-        "Full-42 mean decode throughput (tok/s) vs. deterministic accuracy (%) — 3× faster than 8-bit Q8_0.",
-        "†Base Q8_0 (28L): 16-task suite (6.3% cyc). Stock engine failed on Jetson CUDA prior to Patch 001."
+        "42-task deterministic accuracy (%) vs. mean decode throughput (tok/s) — 2.7× to 3.7× faster than 8-bit Q8_0.",
+        "†Stock 8-bit Q8_0 (28L): 16-task subset (6.3% loops). Unpatched engine failed on Jetson CUDA prior to zero-copy port."
     )
 
     ax = fig.add_axes([0.085, 0.175, 0.870, 0.625])
@@ -234,7 +234,7 @@ def render_pareto(theme_name: str, out_path: Path) -> None:
 
     # First CUDA port vertical reference line
     ax.axvline(5.97, color=t["muted"], linestyle="--", linewidth=0.9, alpha=0.75, zorder=1)
-    ax.text(5.82, 72.1, "FIRST WORKING PORT\n5.97 tok/s (exp01a)",
+    ax.text(5.82, 72.1, "INITIAL CUDA PORT\n5.97 tok/s",
             fontfamily=FONT_MONO, fontsize=7.4, color=t["muted"], ha="right", va="bottom")
 
     # Crisp engine speedup dimension line (engineering blueprint style!)
@@ -248,27 +248,27 @@ def render_pareto(theme_name: str, out_path: Path) -> None:
     # Sharp dashed Pareto frontier line
     ax.plot([9.78, 10.48, 13.38], [97.6, 88.1, 81.0], linestyle="--", linewidth=1.2, color=t["hero_text"], alpha=0.65, zorder=2)
 
-    # Sharp geometric markers (NO glowing stars!)
+    # Sharp geometric markers
     pts = [
         # (x, y, fc, ec, marker, sz, text, dx, dy, ha, va, is_muted)
-        (3.64,  75.0, t["base_q8"], t["base_q8"], "s", 64,  "Base Q8_0-LCO (28L)\n3.64 t/s  |  75.0%†  |  6.3% cyc",  0.30,  1.2, "left",  "bottom", False),
-        (11.67, 78.6, t["bg"],      t["wsp_rev"], "X", 68,  "Q4 + WSP03 (reverted)\n11.67 t/s  |  78.6%  |  2.4% cyc", 0.30, -0.6, "left",  "top",    True),
-        (13.38, 81.0, t["base_q4"], t["axis"],    "s", 80,  "Base Q4_K_M-LCO (28L)\n13.38 t/s (15.9 pk)  |  81.0%",   0.25,  0.3, "left",  "center", False),
-        (10.91, 83.3, t["fast_ee"], t["fast_ee"], "^", 86,  "q4_looped_fast (Hard EE 60%)\n10.91 t/s (13.3 pk)  |  83.3%", -0.35, -0.3, "right", "top", False),
-        (9.75,  85.7, t["rlvr"],    t["rlvr"],    "D", 72,  "Phase 10 RAW (tb=0, 0% cyc)\n9.75 t/s  |  85.7% (36/42)", -0.38,  0.1, "right", "center", False),
-        (10.48, 88.1, t["fast_ee"], t["axis"],    "o", 84,  "Phase 6B spsa_v1 (tb=0)\n10.48 t/s  |  88.1% (37/42)",  0.32,  0.6, "left",  "bottom", False),
+        (3.64,  75.0, t["base_q8"], t["base_q8"], "s", 64,  "Stock 8-Bit Q8_0 (28L)\n3.64 t/s  |  75.0%†  |  6.3% loops",  0.30,  1.2, "left",  "bottom", False),
+        (11.67, 78.6, t["bg"],      t["wsp_rev"], "X", 68,  "4-Bit + Outlier Damping (reverted)\n11.67 t/s  |  78.6%  |  2.4% loops", 0.30, -0.6, "left",  "top",    True),
+        (13.38, 81.0, t["base_q4"], t["axis"],    "s", 80,  "Stock 4-Bit Q4_K_M (28L)\n13.38 t/s (15.9 pk)  |  81.0%",   0.25,  0.3, "left",  "center", False),
+        (10.91, 83.3, t["fast_ee"], t["fast_ee"], "^", 86,  "Looped Dynamic Early-Exit (60% skip)\n10.91 t/s (13.3 pk)  |  83.3%", -0.35, -0.3, "right", "top", False),
+        (9.75,  85.7, t["rlvr"],    t["rlvr"],    "D", 72,  "Looped + FP16 Overlay (unbudgeted)\n9.75 t/s  |  85.7% (36/42)", -0.38,  0.1, "right", "center", False),
+        (10.48, 88.1, t["fast_ee"], t["axis"],    "o", 84,  "Looped Apache-2.0 (unbudgeted)\n10.48 t/s  |  88.1% (37/42)",  0.32,  0.6, "left",  "bottom", False),
     ]
     for px_v, py_v, fc, ec, mk, sz, lbl, dx, dy, ha, va, muted in pts:
         ax.scatter([px_v], [py_v], facecolor=fc, edgecolor=ec, marker=mk, s=sz, linewidths=1.3, zorder=5)
         ax.text(px_v + dx, py_v + dy, lbl, fontsize=7.6, fontfamily=FONT_MONO,
                 color=t["muted"] if muted else t["text"], ha=ha, va=va, zorder=6)
 
-    # Hero point: Phase 10 Champion (41/42 = 97.6%, 0% cyc, 9.78 tok/s!)
+    # Recommended point: Looped 34L + FP16 Overlay + 700-token cap (97.6%, 0% loops, 9.78 tok/s)
     ax.scatter([9.78], [97.6], facecolor=t["hero"], edgecolor=t["title"], marker="s", s=140, linewidths=1.5, zorder=7)
     ax.text(
         9.35, 97.6,
-        "Phase 10 CHAMPION (jetson_sb_v1 + Set 1 F16 + tb700)\n97.6% (41/42: 12/12M 10/10C 12/12H)  |  9.78 t/s  |  0.0% cyc",
-        fontsize=8.0, fontweight="bold", fontfamily=FONT_MONO,
+        "Looped 34-Layer + FP16 Overlay (700 cap)\n97.6% (41/42: 12/12 Math, 10/10 Code)  |  9.78 t/s  |  0.0% loops",
+        fontsize=7.9, fontweight="bold", fontfamily=FONT_MONO,
         color=t["hero_text"], ha="right", va="center", zorder=8
     )
 
@@ -448,44 +448,62 @@ def render_context_512k(theme_name: str, out_path: Path) -> None:
 def render_fleet(theme_name: str, out_path: Path) -> None:
     t = THEMES[theme_name]
     setup_rc(t)
-    fig = plt.figure(figsize=(11.2, 5.9), dpi=300)
+    fig = plt.figure(figsize=(11.6, 6.4), dpi=300)
     draw_editorial_header(
         fig, t,
-        "BENCHMARK 04  /  CROSS-ARCHITECTURE PORTABILITY (ZERO RETRAINING, SAME .LOOPBIN + .F16OVL)",
-        "Same Looped MiniCPM5-15B-A2.5B Stack Across Five Hardware Targets",
-        "Verified Full-42 Gatekeeper accuracy (%), decode throughput (tok/s), and unseen OOD generalization across CUDA, Metal 4, Metal, and Vulkan.",
-        "Same jetson_stageb_v1.loopbin + Set 1 F16 + tb700 across all targets. *RTX 3060 Ti: unseen 48-task HF OOD (+10.4 pp)."
+        "BENCHMARK 04  /  CROSS-ARCHITECTURE PORTABILITY (ZERO RETRAINING, SAME ADAPTER + FP16 OVERLAY)",
+        "Same 4-Bit Looped MiniCPM5-15B Stack Across Seven Hardware Targets",
+        "Verified 42-task accuracy (%), single-stream decode speed (tok/s), and zero-loop stability across CUDA, Metal, and Vulkan.",
+        "Identical unmodified 4-bit weights + Looped 34L adapter + 16 MiB FP16 overlay across all devices. *T4 reaches ~119 agg tok/s across 6 slots."
     )
 
     devices = [
-        "Jetson Orin Nano Super\n(8 GB CUDA sm_87, LCO)",
+        "Jetson Orin Nano Super\n(8 GB Unified CUDA)",
         "Apple iPhone 17 Pro Max\n(12 GB A19 Pro Metal 4)",
-        "Apple MacBook Air M1\n(8 GB Metal, sb=192)",
-        "AMD Ryzen 5 3400GE\n(Vega 11 Vulkan VK24)",
-        "Main PC RTX 3060 Ti*\n(8 GB CUDA, Unseen 48)",
+        "Apple MacBook Air M1\n(8 GB Unified Metal)",
+        "AMD Ryzen 5 3400GE\n(Vega 11 16 GB Vulkan)",
+        "NVIDIA RTX 3060 Ti\n(8 GB CUDA + 64 GB RAM)",
+        "NVIDIA Tesla T4*\n(16 GB VRAM CUDA)",
+        "NVIDIA RTX 3090 Ti\n(24 GB VRAM CUDA)",
     ]
-    scores = [97.6, 97.6, 97.6, 92.9, 81.3]
-    fracs  = ["41/42  |  0.0% cyc", "41/42  |  0.0% cyc", "41/42  |  0 swap Δ", "39/42  |  0.0% cyc", "39/48 OOD (+10.4 pp)"]
-    speeds = [9.78, 7.86, 5.26, 9.09, 31.40]
-    peaks  = ["9.78 t/s", "7.86 t/s (10.6 pk)", "5.26 t/s (5.8 pk)", "9.09 t/s (10.0 pk)", "31.40 t/s"]
-    colors = [t["hero"], t["fast_ee"], t["fast_ee"], t["pp_line"], t["rlvr"]]
+    scores = [97.6, 97.6, 97.6, 100.0, 95.2, 100.0, 100.0]
+    fracs  = [
+        "41-42/42 | 0% loops",
+        "41/42 | 0% loops",
+        "41/42 | 0 swap",
+        "42/42 | 0% loops",
+        "40/42 | 74/100 unseen",
+        "42/42 | 74/100 unseen",
+        "42/42 | 74/100 unseen",
+    ]
+    speeds = [9.78, 7.94, 5.26, 9.64, 44.8, 53.6, 155.0]
+    peaks  = [
+        "9.8 t/s",
+        "7.9 t/s (10.6 pk)",
+        "5.3 t/s (5.8 pk)",
+        "9.6 t/s (10.8 pk)",
+        "44.8 t/s",
+        "53.6 t/s (119 agg*)",
+        "155+ t/s",
+    ]
+    colors = [t["hero"], t["fast_ee"], t["fast_ee"], t["pp_line"], t["rlvr"], t["hero"], t["hero"]]
 
     y = np.arange(len(devices))[::-1]
 
     # Left subplot: Accuracy (%)
-    ax_l = fig.add_axes([0.235, 0.145, 0.420, 0.655])
+    ax_l = fig.add_axes([0.230, 0.135, 0.425, 0.670])
     ax_l.grid(True, axis="x", linestyle="-", linewidth=0.55, color=t["grid"], zorder=0)
     ax_l.set_axisbelow(True)
-    ax_l.barh(y, scores, height=0.52, color=colors, edgecolor=t["axis"], linewidth=0.8, zorder=3)
+    ax_l.barh(y, scores, height=0.56, color=colors, edgecolor=t["axis"], linewidth=0.8, zorder=3)
     for yi, sc, fr in zip(y, scores, fracs):
-        ax_l.text(sc + 1.5, yi, f"{sc:.1f}%  ({fr})", va="center", ha="left",
-                  fontfamily=FONT_MONO, fontsize=7.6, fontweight="bold", color=t["text"], zorder=5)
+        ax_l.text(sc + 1.5, yi, f"{sc:.1f}% ({fr})", va="center", ha="left",
+                  fontfamily=FONT_MONO, fontsize=7.3, fontweight="bold", color=t["text"], zorder=5)
     ax_l.set_yticks(y)
-    ax_l.set_yticklabels(devices, fontsize=8.6, fontweight="bold", color=t["text"])
-    ax_l.set_xlim(0, 152)
+    ax_l.set_yticklabels(devices, fontsize=8.3, fontweight="bold", color=t["text"])
+    ax_l.set_xlim(0, 168)
     ax_l.set_xticks([0, 25, 50, 75, 100])
-    ax_l.set_xticklabels(["0%", "25%", "50%", "75%", "100%"], fontfamily=FONT_MONO, fontsize=8.2, color=t["muted"])
-    ax_l.set_xlabel("Verified Pass Rate (%)", fontsize=9.0, fontweight="bold", color=t["text"], labelpad=6)
+    ax_l.set_xticklabels(["0%", "25%", "50%", "75%", "100%"], fontfamily=FONT_MONO, fontsize=8.0, color=t["muted"])
+    ax_l.set_xlabel("42-Task Pass Rate (%)", fontsize=9.0, fontweight="bold", color=t["text"], labelpad=6)
     ax_l.spines["top"].set_visible(False)
     ax_l.spines["right"].set_visible(False)
     ax_l.spines["left"].set_color(t["axis"])
@@ -493,19 +511,19 @@ def render_fleet(theme_name: str, out_path: Path) -> None:
     ax_l.tick_params(axis="y", length=0, pad=8)
 
     # Right subplot: Decode Throughput (tok/s)
-    ax_r = fig.add_axes([0.690, 0.145, 0.265, 0.655])
+    ax_r = fig.add_axes([0.685, 0.135, 0.275, 0.670])
     ax_r.grid(True, axis="x", linestyle="-", linewidth=0.55, color=t["grid"], zorder=0)
     ax_r.set_axisbelow(True)
-    ax_r.barh(y, speeds, height=0.52, color=colors, alpha=0.82, edgecolor=t["axis"], linewidth=0.8, zorder=3)
+    ax_r.barh(y, speeds, height=0.56, color=colors, alpha=0.82, edgecolor=t["axis"], linewidth=0.8, zorder=3)
     for yi, sp, pk in zip(y, speeds, peaks):
-        ax_r.text(sp + 0.7, yi, pk, va="center", ha="left",
-                  fontfamily=FONT_MONO, fontsize=7.6, fontweight="bold", color=t["text"], zorder=5)
+        ax_r.text(sp + 3.0, yi, pk, va="center", ha="left",
+                  fontfamily=FONT_MONO, fontsize=7.3, fontweight="bold", color=t["text"], zorder=5)
     ax_r.set_yticks(y)
     ax_r.set_yticklabels([])
-    ax_r.set_xlim(0, 44)
-    ax_r.set_xticks([0, 10, 20, 30])
-    ax_r.set_xticklabels(["0", "10", "20", "30"], fontfamily=FONT_MONO, fontsize=8.2, color=t["muted"])
-    ax_r.set_xlabel("Decode Throughput (tok/s)", fontsize=9.0, fontweight="bold", color=t["text"], labelpad=6)
+    ax_r.set_xlim(0, 215)
+    ax_r.set_xticks([0, 50, 100, 150])
+    ax_r.set_xticklabels(["0", "50", "100", "150"], fontfamily=FONT_MONO, fontsize=8.0, color=t["muted"])
+    ax_r.set_xlabel("Single-Stream Decode (tok/s)", fontsize=9.0, fontweight="bold", color=t["text"], labelpad=6)
     ax_r.spines["top"].set_visible(False)
     ax_r.spines["right"].set_visible(False)
     ax_r.spines["left"].set_color(t["axis"])

@@ -686,7 +686,7 @@ def main() -> int:
         return 0
 
     if sys.platform == "win32" and not args.allow_non_jetson:
-        raise SystemExit("REFUSED: Dataset downloads MUST run strictly on the NVIDIA Jetson Orin Nano Super, never on the Windows PC!")
+        raise SystemExit("REFUSED: Dataset downloads should run on the target Linux/Jetson host.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

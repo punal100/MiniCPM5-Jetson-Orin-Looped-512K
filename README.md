@@ -115,15 +115,17 @@ All models below use the **exact same unmodified 4-bit `Q4_K_M` base weights**, 
 
 *Multi-budget analysis: `v1.1` was trained exclusively at a `700`-token thinking cap for edge responsiveness. Even out-of-distribution at `4K`, on-policy self-distillation lifts the RL-only looped adapter by `+19` tasks (`+6.5 pp` across the four Olympiads) and wins `4/7` benchmarks over stock 4-bit. The remaining `AIME 2026` gap (`8` repetition loops vs. `2` for stock) is the primary target of our next multi-budget `4K` training cycle.*
 
-### C. Identical `5.46 MiB` `v1.1` Adapter Verified Across 5 Silicon Architectures (Zero Retraining)
+### C. Identical `5.46 MiB` `v1.1` Adapter Verified Across 7 Hardware Targets (Zero Retraining)
 
-| Device & Backend | 42-Task Local Suite | Unseen Code & Math (`0` Timeouts) | Honesty & Abstention (`32` Tasks) | Thinking-Budget Scaling (`256→4K`) |
+| Hardware Target & Backend | 42-Task Local Suite | Unseen Code & Math (`0` Timeouts) | Honesty & Abstention (`32` Tasks) | Thinking-Budget Scaling (`256→4K`) |
 | :--- | :---: | :---: | :---: | :---: |
 | **NVIDIA Jetson Orin Nano Super (8 GB CUDA)** | `39/42 (92.9%)` | **`37/48 (77.1%)`** | **`22/32 (68.8%, 0% false refusals)`** | **`32/32 (100%, 0 loops)`** |
 | **Apple iPhone 17 Pro Max (12 GB Metal 4)** | **`41/42 (97.6%, 0% loops)`** | `35/48 (72.9%, 0% loops)` | — *(`5.55 GiB` peak RSS)* | — |
 | **Apple MacBook Air M1 (8 GB Metal)** | **`41/42 (97.6%, 0% loops)`** | `35/48 (72.9%)` | **`23/32 (71.9%, 0% false refusals)`** | **`32/32 (100%, 0 loops)`** |
 | **AMD Ryzen 3400GE + Vega 11 (16 GB Vulkan)** | `40/42 (95.2%)` | `69/100 (69.0%)` *(Stock 48-task: `33/48`, `43.8%` loops)* | `21/32 (65.6%, 4 loops vs. Stock 9)` | **`32/32 (100%, 0 loops)`** |
-| **Desktop RTX 3060 Ti (8 GB CUDA + 64 GB RAM)** | `40/42 (95.2%, 0% loops)` | **`37/48` · `72/100`** *(Stock: `35/48`, `70/100`)* | `21/32 (65.6%, 0% false refusals)` | **`32/32 (100%, 0 loops)`** |
+| **NVIDIA RTX 3060 Ti (8 GB CUDA)** | `40/42 (95.2%, 0% loops)` | **`37/48` · `72/100`** *(Stock: `35/48`, `70/100`)* | `21/32 (65.6%, 0% false refusals)` | **`32/32 (100%, 0 loops)`** |
+| **NVIDIA Tesla T4 (16 GB VRAM CUDA)** | **`40–42/42`** (`53.6 tok/s`, `119 agg`) | **`39/48 (81.3%)` · `74/100 (74.0%)`** | **`24/32 (75.0%, 0% false refusals)`** | `9.3–9.5 GiB` VRAM (`36K` ctx, 6 slots) |
+| **NVIDIA RTX 3090 Ti (24 GB VRAM CUDA)** | **`42/42 (100.0%)`** (`155+ tok/s`) | **`37/48 (77.1%)` · `74/100 (74.0%)`** | **`23/32 (71.9%, 0% false refusals)`** | Full 12-benchmark zero-overlap suite |
 
 ---
 
@@ -160,6 +162,9 @@ All models below use the **exact same unmodified 4-bit `Q4_K_M` base weights**, 
 | **Apple MacBook Air M1 (8 GB Metal)** | **`41/42` · `23/32` Honesty** · `4.28–5.77 tok/s` | `39/42` · `7.10 tok/s` | `36/42` · `7.96 / 12.81 tok/s` | [MiniCPM5-Mac-M1-8GB](https://github.com/punal100/MiniCPM5-Mac-M1-8GB) |
 | **AMD Ryzen 5 PRO 3400GE + Vega 11 (Vulkan)** | **`40–42/42`** · `9.63 tok/s` | `39/42` · `10.63 tok/s` | `34/42` · `10.48 tok/s` | [MiniCPM5-Ryzen3400GE-Vega11](https://github.com/punal100/MiniCPM5-Ryzen3400GE-Vega11) |
 | **AMD Ryzen 3400GE + Quadro P600 (2 GB CUDA)** | **`41/42` · `37/48` · `70/100`** · `10.46 tok/s` (`727 MiB` VRAM) | — | — | [MiniCPM5-QuadroP600-2GB](https://github.com/punal100/MiniCPM5-QuadroP600-2GB) |
+| **NVIDIA Tesla T4 (16 GB VRAM CUDA)** | **`40–42/42` · `39/48` · `74/100` · `24/32` Honesty** · `53.6 tok/s` (`~119 agg` @ 6 slots, `9.5 GiB` VRAM) | — | — | *(standard `Q4_K_M`, `-ngl 99`)* |
+| **NVIDIA RTX 3060 Ti (8 GB CUDA)** | **`40/42` · `37/48` · `72–74/100` · `23/32` Honesty** · `44.8 tok/s` (`6.5 GiB` VRAM) | — | — | *(hybrid `--n-cpu-moe 12`)* |
+| **NVIDIA RTX 3090 Ti (24 GB VRAM CUDA)** | **`42/42` · `37/48` · `74/100` · `23/32` Honesty** · `155+ tok/s` | — | — | *(standard `Q4_K_M`, `-ngl 99`)* |
 | **3-Way Hybrid (CPU + Vega 11 + P600)** | **`38/42`** · `9.35 / 11.16 tok/s` (`0%` loops) | — | — | [MiniCPM5-Ryzen3400GE-Vega11-QuadroP600](https://github.com/punal100/MiniCPM5-Ryzen3400GE-Vega11-QuadroP600) |
 
 <p align="center">

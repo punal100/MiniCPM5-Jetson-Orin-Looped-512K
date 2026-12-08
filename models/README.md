@@ -2,7 +2,7 @@
 
 All model weights, GGUF/LCO checkpoints, compiled engines, and adapter binaries under `models/` are **gitignored** (see [`.gitignore`](../.gitignore)).
 
-Per hard project constraints, **all model weights live exclusively on the Jetson Orin Nano Super NVMe SSD** under `/home/nvidia/llm-workspace/models/` (never downloaded to the Windows PC).
+All model weights are downloaded onto the target Jetson Orin Nano Super NVMe SSD under `/home/nvidia/llm-workspace/models/` (not stored in git).
 
 ## Official OpenBMB Checkpoints (Jetson NVMe Layout)
 
