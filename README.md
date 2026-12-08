@@ -185,13 +185,33 @@ All models below use the **exact same unmodified 4-bit `Q4_K_M` base weights**, 
 
 ---
 
-## 5. Core Engine Architecture
+## 5. Unified Model Stack & Engineering Roadmap
 
-- **Zero-Copy Unified Memory + `io_uring` NVMe Streaming (`engines/patches/minicpm5-jetson-full.patch`):** Page-aligned buffers (`91.64 GB/s` GPU read) + `O_DIRECT` `io_uring` (`2,336 MB/s` NVMe) + empirical hot-expert prewarming (`+55.8%` cold-start speed).
-- **Looped 34-Layer Transformer Runtime (`engines/patches/minicpm5-loop.h`, `minicpm5-moe.cpp`, `llama-context.cpp`):** Repeats middle MoE layers `L12..L17` twice (`34` effective layers) with zero extra KV memory, per-slot concurrent state (`seq_states[64]`), `<0.3 ms` live hot-reload, empty-answer protection, and cached CUDA-graph dynamic early exit.
-- **Load-Time 16-Bit Shared-Expert Overlay (`engines/patches/minicpm5-wsp.h`):** Promotes shared-expert down-projections in `L20..27` (`+16 MiB`) to native FP16 from official BF16 weights at startup without modifying the 4-bit GGUF on disk.
-- **Two-Tier `--kvq` Compressed KV Cache:** Ports MIT-licensed `JetBrains-Hardware/llama.cpp` `K2V1` KV compression + Ampere MMA FlashAttention onto a `0 MiB`-RAM NVMe Tier-2 store with sub-second binary snapshots.
-- **Decontaminated RL & Self-Distillation Pipeline (`looped/`, `docs/PHASE11_TRAINING_RECIPE.md`):** End-to-end training and evaluation scripts (`train_loop_v2_opsd.py`, `train_loop_v2_olora.py`, `eval_v3_checks.py`, `eval_v4_dev32.py`).
+All hardware targets share the **exact same mathematical model stack** (identical quantized weights, precision overlay, looped architecture, and adapter binary). Only weight residency adapts to available RAM: `≤8–12 GB` edge devices stream experts from storage via `Q4_K_M-LCO`, while `≥16 GB` hosts load standard `Q4_K_M` directly into VRAM/RAM.
+
+### Exact Unified Stack
+
+| Layer | Component | Hardware Coverage & Notes |
+| :---: | :--- | :--- |
+| **1** | **Unmodified 4-Bit Base (`Q4_K_M` / `Q4_K_M-LCO`)** | Bit-exact identical quantized weights (`8.49–8.56 GiB`). `Q4_K_M-LCO` adds 4 KB direct-I/O packing + `LES 1.0` prefetch heads for `≤8–12 GB` edge devices; `≥16 GB` hosts use standard `Q4_K_M`. |
+| **2** | **16-Bit Shared-Expert Overlay (`+16 MiB`, `L20..27`)** | Identical `.f16ovl` file across CUDA, Metal, and Vulkan; promotes shared-expert down-projections from official BF16 weights at load time (`engines/patches/minicpm5-wsp.h`). |
+| **3** | **34-Layer Looped Core (`L12..L17` × 2)** | Repeats middle MoE layers twice with zero extra KV RAM, per-token entry/exit gates, grouped RMSNorm, unclamped Pass-2 MoE routing deltas, post-`</think>` dual-coda LoRA, think-only early exit, empty-answer guard, and per-sequence `seq_states[64]` (`minicpm5-loop.h`). *Only exception: standalone `2 GB` GPUs run 28L non-looped + FP16 overlay.* |
+| **4** | **Adaptive Sidecar Capacity (`r=16` `v1.1` → Conditional `O-LoRA r=64`)** | Both `r=16` (`5.46 MiB`) and `r=64` (`20.85 MiB`) are cross-silicon verified. `r=16` (`v1.1`) currently leads dual-budget benchmarks; higher-rank orthogonal expansion (`O-LoRA r=64`) promotes only when it strictly beats `r=16` on both short-cap and `4K` gates. |
+| **5** | **Decontaminated Post-Training (`0.0%` Overlap)** | Verifiable RL + on-policy self-distillation across math, unit-tested coding, instruction following, tool schemas, and selective abstention (`looped/`, `docs/PHASE11_TRAINING_RECIPE.md`). |
+| **6** | **Compressed & Tiered `512K` KV (`--kvq`)** | `K2V1` compressed KV + `0 MiB`-RAM NVMe Tier-2 backing store with sub-second snapshots. **Currently CUDA-verified (`512K` in `7.09 GiB` RAM)**; Metal and Vulkan currently use standard `Q8_0` KV. |
+
+### Stage-by-Stage Engineering Roadmap
+
+*Design Principle: **Intelligence, reasoning depth, and calibration come first; speed is secondary.** Core 4-bit + FP16 overlay + 34-layer looped quality is never reduced for throughput—all speedups must be bitwise-lossless or pass strict zero-regression checks.*
+
+| Stage | Milestone & Scope | Status | Details |
+| :---: | :--- | :---: | :--- |
+| **Stage 1** | **Zero-Copy Edge Runtime & Direct-I/O Expert Streaming** | **Completed** | `CUDA0_ZeroCopy` (`91.6 GB/s`), `O_DIRECT` `io_uring` (`2.34 GB/s`), hot-expert prewarming (`+55.8%` Turn-1), and Metal / Vulkan ports verified across 7 hardware targets. |
+| **Stage 2** | **34-Layer Looped Core + FP16 Overlay + `512K` Tiered KV (`--kvq`)** | **Completed** *(CUDA `512K`)* | Per-sequence `seq_states[64]`, cached CUDA-graph dynamic early exit, `+16 MiB` FP16 overlay, and `512K` NVMe KV with `2.81 s` cold reload on `8 GB` Jetson. |
+| **Stage 3** | **Rank-16 Looped `v1.1` (`5.46 MiB`) — RL + On-Policy Self-Distillation** | **Completed** *(Released `v1.1`)* | Zero-overlap 12-benchmark sweep: **`11` wins, `1` tie, `0` losses** vs. stock 4-bit at `700`-token cap (`2.90×` Olympiads, `-29.0 pp` SimpleQA hallucinations); wins `4/7` at `4K` cap. |
+| **Stage 4** | **Multi-Budget `4K` Reasoning & Recursive Self-Improvement (`v1.2` / Conditional `O-LoRA r=64`)** | **In Progress** | Anchored on `v1.1`: alternating recursive self-rewrite ↔ policy refinement with success-prioritized, family-balanced rewards to lift `4K` Olympiad (`AIME 2026`), formal logic, and tool-schema accuracy while holding zero short-cap regression. Progressive `O-LoRA r=64` promotes strictly on dual-gate wins. |
+| **Stage 5** | **Lossless Speculative Decoding & Low-VRAM Speedups (`FlashHead + LoopD`, GPU-Side `DSpark` Markov + Argmax, Per-Expert GPU Cache)** | **Planned** *(Secondary Speed Track)* | Distilled once after Stage 4 freezes: `FlashHead` spherical K-means `130K` LM head + `LoopD` block-diffusion drafter + device-side `DSpark` argmax (bitwise-lossless verification on `≥16 GB` hosts), plus per-expert dynamic VRAM caching for `2–4 GB` GPUs paired with `16+ GB` host RAM. |
+| **Stage 6** | **Cross-Backend `512K` KV & Multi-Turn Agentic Extensions** | **Planned** | Port `--kvq` + NVMe Tier-2 beyond CUDA to Metal and Vulkan, add Pass-2 sparse KV page reuse for faster `128K–512K` decode, and extend single-turn RL to multi-turn tool/terminal agents. |
 
 ---
 
