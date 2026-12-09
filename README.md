@@ -1,14 +1,19 @@
-# MiniCPM5-15B-A2.5B on 8 GB Edge Hardware — Looped 34-Layer Stack & 512K Context
+# MiniCPM5-15B-A2.5B on NVIDIA Jetson Orin Nano Super (8 GB CUDA) — Looped 34-Layer Stack & `512K` Context
 
-[![Hugging Face Adapters](https://img.shields.io/badge/Hugging%20Face-Adapters%20%26%20Overlays-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
+[![Main Core Repo](https://img.shields.io/badge/Main%20Core%20Repo-MiniCPM5--Looped--512K-1D4ED8?logo=github)](https://github.com/punal100/MiniCPM5-Looped-512K)
+[![Main HF Hub (Apache-2.0)](https://img.shields.io/badge/Hugging%20Face-MiniCPM5--Looped--15B--A2.5B%20(Apache--2.0)-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/punalmanalan/MiniCPM5-Looped-15B-A2.5B)
 [![Base Model](https://img.shields.io/badge/Base%20Model-openbmb%2FMiniCPM5--15B--A2.5B-blue)](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 
-A portable local inference stack that runs **OpenBMB `MiniCPM5-15B-A2.5B`** (15B total / 2.5B active Mixture-of-Experts) as a **34-effective-layer Looped Transformer** with up to **`512K` context** inside **`8 GB` unified RAM**—without modifying official base `.gguf` weights on disk. All reasoning, coding, factuality, and precision improvements live in reversible load-time sidecar files (`5.46 MiB` Looped v1.1 adapter + `16 MiB` FP16 shared-expert overlay) verified across **NVIDIA CUDA, Apple Metal, and AMD Vulkan**.
+> **Dedicated Hardware Deployment Repository — NVIDIA Jetson Orin Nano Super (8 GB Unified RAM, CUDA `sm_87`)**
+> Looking for the hardware-agnostic custom looped model core, cross-silicon engine patches, training stack, or other hardware targets? Go to our **Main Core Repository**: [**`punal100/MiniCPM5-Looped-512K`**](https://github.com/punal100/MiniCPM5-Looped-512K) and our **Main `100% Apache-2.0` Hugging Face Hub**: [**`punalmanalan/MiniCPM5-Looped-15B-A2.5B`**](https://huggingface.co/punalmanalan/MiniCPM5-Looped-15B-A2.5B).
 
-- **Pre-trained Adapters & Overlays (~24 MB total):** [punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
-- **Official Unmodified Base Weights:** [openbmb/MiniCPM5-15B-A2.5B-Q4_K_M-LCO-GGUF](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-Q4_K_M-LCO-GGUF) (`Apache-2.0`)
-- **Reproducible Training & Evaluation Guide:** [`docs/PHASE11_TRAINING_RECIPE.md`](docs/PHASE11_TRAINING_RECIPE.md)
+Turnkey **`$249` NVIDIA Jetson Orin Nano Super (8 GB)** build scripts, `CUDA0_ZeroCopy` + `O_DIRECT` `io_uring` NVMe streaming launcher, **`512K` tiered KV-cache (`7.09 GiB` peak RAM)** runtime, and verified Jetson benchmarks for **OpenBMB `MiniCPM5-15B-A2.5B`** (`15B` total / `2.5B` active MoE, 34-effective-layer Looped Transformer).
+
+- **Main Core Repository (Architecture, Patches & Training):** [punal100/MiniCPM5-Looped-512K](https://github.com/punal100/MiniCPM5-Looped-512K)
+- **Main `100% Apache-2.0` Adapters & Overlays (Recommended):** [punalmanalan/MiniCPM5-Looped-15B-A2.5B](https://huggingface.co/punalmanalan/MiniCPM5-Looped-15B-A2.5B) *(Jetson `Apache-2.0` Step-0 verified: `40/42 = 95.2%`, `10/10` Code, `12/12` Hallu, `8/8` Rep, `0.0%` cyc, `58.0 °C`)*
+- **Legacy Research-Only Archive (`v1.1`, `CC-BY-NC-4.0`):** [punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters](https://huggingface.co/punalmanalan/MiniCPM5-15B-A2.5B-Jetson-Looped-Adapters)
+- **Official Unmodified Base Weights (`Apache-2.0`):** [openbmb/MiniCPM5-15B-A2.5B-Q4_K_M-LCO-GGUF](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-Q4_K_M-LCO-GGUF)
 
 ---
 
